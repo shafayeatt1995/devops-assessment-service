@@ -1,0 +1,59 @@
+// Discover all running Docker containers via the local Docker socket.
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+// Extract clean container name as a low-cardinality label.
+discovery.relabel "containers" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+}
+
+// Collect logs from all discovered containers.
+loki.source.docker "containers" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.containers.output
+  forward_to = [loki.process.parse_json.receiver]
+}
+
+// Parse structured JSON logs emitted by devops-app.
+// Only low-cardinality fields (level, env) are promoted to Loki labels.
+// High-cardinality fields (path, status) are stored as structured metadata
+// so they remain filterable in Grafana without exploding the Loki index.
+loki.process "parse_json" {
+  stage.json {
+    expressions = {
+      level  = "level",
+      env    = "env",
+      path   = "path",
+      status = "status",
+    }
+  }
+
+  stage.labels {
+    values = {
+      level = "",
+      env   = "",
+    }
+  }
+
+  stage.structured_metadata {
+    values = {
+      path   = "",
+      status = "",
+    }
+  }
+
+  forward_to = [loki.write.loki.receiver]
+}
+
+loki.write "loki" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
