@@ -23,6 +23,7 @@ health_log.txt*
 *.tfstate.*
 *.tfvars
 !*.tfvars.example
+!terraform/environments/*.tfvars
 .terraform.lock.hcl
 
 # OS & editor files
