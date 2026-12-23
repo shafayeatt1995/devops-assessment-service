@@ -1,0 +1,31 @@
+# Assessment reference files (local only)
+refs/
+
+# Dependencies
+node_modules/
+
+# Build & test outputs
+dist/
+coverage/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Logs & runtime artifacts
+*.log
+health_log.txt*
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+.terraform.lock.hcl
+
+# OS & editor files
+.DS_Store
+.vscode/
+.idea/

@@ -1,0 +1,17 @@
+.git
+.github
+.gitignore
+.env
+.env.*
+node_modules
+dist
+coverage
+tests
+refs
+k8s
+terraform
+monitoring
+scripts
+*.md
+docker-compose*.yml
+biome.json
