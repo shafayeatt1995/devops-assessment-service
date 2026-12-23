@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+dnf update -y
+dnf install -y docker
+
+systemctl enable --now docker
+usermod -aG docker ec2-user || true
+
+docker pull "${app_image}"
+
+docker run -d \
+  --name devops-app \
+  --restart unless-stopped \
+  -p "${app_port}:${app_port}" \
+  -e PORT="${app_port}" \
+  -e APP_ENV="${environment}" \
+  -e LOG_LEVEL="${log_level}" \
+  --log-driver awslogs \
+  --log-opt awslogs-region="${aws_region}" \
+  --log-opt awslogs-group="${cloudwatch_log_grp}" \
+  --log-opt awslogs-stream="ec2-app" \
+  "${app_image}"
