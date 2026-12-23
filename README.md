@@ -77,7 +77,7 @@ curl http://localhost:8080/health
 curl http://localhost:8080/metrics
 ```
 
-> **Container Image Size:** Multi-stage `oven/bun:1.4.4-alpine` final image (single minified `dist/server.js` bundle ~72 KB on top of Bun Alpine base ~95 MB). Run `docker images devops-assessment-service:1.0.0` after building locally to verify exact size on your architecture.
+> **Container Image Size:** Multi-stage `oven/bun:1.4.4-alpine` final image is **174 MB** (single minified `dist/server.js` bundle: 71.75 KB).
 
 ### 2. Run the Full Observability Stack
 
@@ -93,7 +93,16 @@ docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d --bu
   2. **Host Metrics (Node Exporter)** (CPU, memory, disk, network)
   3. **Container Metrics (cAdvisor)** (per-container CPU, memory working set, and memory % relative to limit)
 
-*(Attach your local screenshots under `docs/screenshots/` after running `docker compose` locally.)*
+### Dashboard Screenshots
+
+#### Application Overview & Correlated Loki Logs
+![Application Overview Dashboard](docs/screenshots/grafana-application.png)
+
+#### Host Metrics (Node Exporter)
+![Host Metrics Dashboard](docs/screenshots/grafana-host.png)
+
+#### Container Metrics (cAdvisor)
+![Container Metrics Dashboard](docs/screenshots/grafana-containers.png)
 
 ---
 
@@ -173,6 +182,43 @@ kubectl -n devops-app rollout status deployment/devops-app
 kubectl -n devops-app rollout history deployment/devops-app
 kubectl -n devops-app rollout undo deployment/devops-app
 kubectl -n devops-app rollout status deployment/devops-app
+```
+
+**Verified Output (`kind` cluster):**
+
+```text
+=== APPLY ===
+namespace/devops-app created
+configmap/devops-app-config created
+service/devops-app created
+deployment.apps/devops-app created
+horizontalpodautoscaler.autoscaling/devops-app-hpa created
+ingress.networking.k8s.io/devops-app created
+deployment "devops-app" successfully rolled out
+
+NAME                              READY   STATUS    RESTARTS   AGE
+pod/devops-app-57f8564cd8-ghpg4   1/1     Running   0          20s
+pod/devops-app-57f8564cd8-mqttb   1/1     Running   0          20s
+
+=== ROLLING UPDATE (v1.0.0 -> v1.0.1) ===
+deployment.apps/devops-app image updated
+Waiting for deployment "devops-app" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "devops-app" rollout to finish: 1 old replicas are pending termination...
+deployment "devops-app" successfully rolled out
+
+REVISION  CHANGE-CAUSE
+1         <none>
+2         <none>
+
+=== ROLLBACK (kubectl rollout undo) ===
+deployment.apps/devops-app rolled back
+Waiting for deployment "devops-app" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "devops-app" rollout to finish: 1 old replicas are pending termination...
+deployment "devops-app" successfully rolled out
+
+REVISION  CHANGE-CAUSE
+2         <none>
+3         <none>
 ```
 
 ### How This Setup Changes for Production on Amazon EKS
