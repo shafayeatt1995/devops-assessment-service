@@ -101,11 +101,11 @@ rotate_logs() {
 
 get_cpu_usage() {
   if [[ -r /proc/stat ]]; then
-    local cpu1 user1 nice1 sys1 idle1 iowait1 irq1 softirq1 steal1
-    local cpu2 user2 nice2 sys2 idle2 iowait2 irq2 softirq2 steal2
-    read -r cpu1 user1 nice1 sys1 idle1 iowait1 irq1 softirq1 steal1 _ < /proc/stat
+    local user1 nice1 sys1 idle1 iowait1 irq1 softirq1 steal1
+    local user2 nice2 sys2 idle2 iowait2 irq2 softirq2 steal2
+    read -r _ user1 nice1 sys1 idle1 iowait1 irq1 softirq1 steal1 _ < /proc/stat
     sleep 0.2
-    read -r cpu2 user2 nice2 sys2 idle2 iowait2 irq2 softirq2 steal2 _ < /proc/stat
+    read -r _ user2 nice2 sys2 idle2 iowait2 irq2 softirq2 steal2 _ < /proc/stat
     local idle_delta=$(( (idle2 + iowait2) - (idle1 + iowait1) ))
     local total1=$(( user1 + nice1 + sys1 + idle1 + iowait1 + irq1 + softirq1 + steal1 ))
     local total2=$(( user2 + nice2 + sys2 + idle2 + iowait2 + irq2 + softirq2 + steal2 ))
