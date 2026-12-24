@@ -71,6 +71,8 @@ jobs:
     steps:
       - name: Configure AWS credentials via GitHub OIDC
         uses: aws-actions/configure-aws-credentials@v4
+        env:
+          AWS_STS_REGIONAL_ENDPOINTS: regional
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
@@ -103,8 +105,8 @@ jobs:
             -e APP_ENV=production \
             -e LOG_LEVEL=info \
             --log-driver awslogs \
-            --log-opt awslogs-group=/devops-assessment/app \
-            --log-opt awslogs-create-group=true \
+            --log-opt awslogs-region="__AWS_REGION__" \
+            --log-opt awslogs-group=/devops-assessment/staging/app \
             "$NEW_IMAGE"
 
           echo "Running smoke test against /health"
@@ -140,6 +142,7 @@ jobs:
           )
 
           DEPLOY_SCRIPT="${DEPLOY_SCRIPT/__NEW_IMAGE__/$NEW_IMAGE}"
+          DEPLOY_SCRIPT="${DEPLOY_SCRIPT/__AWS_REGION__/${AWS_REGION}}"
 
           COMMAND_ID=$(aws ssm send-command \
             --instance-ids "$INSTANCE_ID" \
