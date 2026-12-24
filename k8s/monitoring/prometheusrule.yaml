@@ -1,0 +1,47 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: devops-app-alerts
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: devops-app-k8s-alerts
+      rules:
+        - alert: K8sDevOpsAppDown
+          expr: up{namespace="devops-app",job="devops-app"} == 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "devops-app pod target is down in Kubernetes"
+            description: "Prometheus cannot scrape devops-app in namespace devops-app for over 1 minute."
+
+        - alert: K8sHighHttpErrorRate
+          expr: |
+            (
+              sum(rate(http_errors_total{namespace="devops-app"}[5m]))
+              /
+              clamp_min(sum(rate(http_requests_total{namespace="devops-app"}[5m])), 1)
+            ) > 0.05
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "High HTTP error rate (> 5%) on devops-app"
+            description: "HTTP error rate exceeded 5% over the last 5 minutes."
+
+        - alert: K8sPodMemoryNearLimit
+          expr: |
+            (
+              container_memory_working_set_bytes{namespace="devops-app",container="app"}
+              /
+              kube_pod_container_resource_limits{namespace="devops-app",container="app",resource="memory"}
+            ) > 0.85
+          for: 3m
+          labels:
+            severity: warning
+          annotations:
+            summary: "devops-app container memory > 85% of limit"
+            description: "Pod {{ $labels.pod }} is using more than 85% of its configured memory limit."

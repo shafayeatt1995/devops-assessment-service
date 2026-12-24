@@ -247,6 +247,25 @@ REVISION  CHANGE-CAUSE
 3         <none>
 ```
 
+### Bonus: Monitoring Stack on Kubernetes (`kube-prometheus-stack`)
+
+```bash
+kubectl create namespace monitoring --dry-run=client -o yaml | kubectl apply -f -
+kubectl -n monitoring create secret generic grafana-admin-secret \
+  --from-literal=admin-user=admin \
+  --from-literal=admin-password='<strong-password>' \
+  --dry-run=client -o yaml | kubectl apply -f -
+
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+helm repo update
+helm upgrade --install kube-prometheus-stack prometheus-community/kube-prometheus-stack \
+  --namespace monitoring \
+  -f k8s/monitoring/kube-prometheus-values.yaml
+
+kubectl apply -f k8s/monitoring/servicemonitor.yaml
+kubectl apply -f k8s/monitoring/prometheusrule.yaml
+```
+
 ### How This Setup Changes for Production on Amazon EKS
 
 - **Ingress Controller:** Replace local NGINX Ingress with **AWS Load Balancer Controller** (ALB) + ACM TLS certificates and ExternalDNS.
