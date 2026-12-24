@@ -1,0 +1,37 @@
+replicaCount: 2
+
+image:
+  repository: ghcr.io/shafayeatt1995/devops-assessment-service
+  tag: "v1.0.0"
+  pullPolicy: IfNotPresent
+
+config:
+  port: "8080"
+  logLevel: "info"
+  appEnv: "production"
+  appVersion: "1.0.0"
+
+existingSecret: "devops-app-secrets"
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: true
+  className: nginx
+  host: devops-app.local
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 64Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
