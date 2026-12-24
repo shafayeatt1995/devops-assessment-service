@@ -150,6 +150,32 @@ terraform apply -var-file=environments/staging.tfvars
 terraform destroy -var-file=environments/staging.tfvars
 ```
 
+**Verified AWS Provisioning, SSM Deploy & Teardown Evidence (`ap-south-1`):**
+
+```text
+# Terraform Plan & Apply (S3 remote state + native S3 locking)
+Plan: 7 to add, 0 to change, 0 destroyed.
+Apply complete! Resources: 7 added, 0 changed, 0 destroyed.
+
+Outputs:
+app_url              = "http://13.207.84.120:8080"
+cloudwatch_log_group = "/devops-assessment/staging/app"
+iam_role_arn         = "arn:aws:iam::369608296741:role/devops-assessment-staging-ec2-role"
+instance_id          = "i-030b27350f8f03289"
+public_ip            = "13.207.84.120"
+
+# AWS SSM Deploy of GHCR Multi-Arch Image (sha-79106fe) + /health Smoke Test
+Status: Success
+Status: Downloaded newer image for ghcr.io/shafayeatt1995/devops-assessment-service:sha-79106fe
+{"status":"ok","environment":"staging","uptime_seconds":2}
+
+# CloudWatch Log Streams Verified
+["e21579961abf7c2e0b3e4b0ca61ab2e279500e887d8e242193095fad2f7b5852", "ec2-app"]
+
+# Teardown
+Destroy complete! Resources: 7 destroyed.
+```
+
 ---
 
 ## Kubernetes Deployment (Local Cluster)
