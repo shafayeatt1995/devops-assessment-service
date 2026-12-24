@@ -335,6 +335,7 @@ kubectl apply -f k8s/monitoring/prometheusrule.yaml
 - **Scheduling (every 5 minutes):**
   - **systemd:** Copy `scripts/systemd/system-health.{service,timer}` to `/etc/systemd/system/` and run `systemctl enable --now system-health.timer`.
   - **cron:** Install `scripts/system-health.cron` via `crontab scripts/system-health.cron`.
+  - **Ansible (Bonus):** Run `ansible-playbook -i ansible/inventory.ini ansible/playbook.yml` to apply basic SSH/firewall hardening and deploy `system_health.sh` + its 5-minute `systemd` timer automatically.
 
 ---
 
