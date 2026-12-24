@@ -1,6 +1,11 @@
 import type { AppConfig } from "./config";
 import type { Logger } from "./logger";
 import type { AppMetrics } from "./metrics";
+import {
+  exportOtlpSpan,
+  extractOrCreateSpanContext,
+  formatTraceparent,
+} from "./tracing";
 
 const KNOWN_ROUTES = new Set(["/", "/health", "/metrics"]);
 
@@ -15,6 +20,8 @@ export function createRequestHandler(
 ) {
   return async function handleRequest(request: Request): Promise<Response> {
     const startNs = Bun.nanoseconds();
+    const startWallNs = BigInt(Date.now()) * 1_000_000n;
+    const spanCtx = extractOrCreateSpanContext(request);
     const url = new URL(request.url);
     const method = request.method;
     const pathname = url.pathname;
@@ -60,7 +67,8 @@ export function createRequestHandler(
       );
     }
 
-    const durationSeconds = (Bun.nanoseconds() - startNs) / 1e9;
+    const durationNs = BigInt(Math.round(Bun.nanoseconds() - startNs));
+    const durationSeconds = Number(durationNs) / 1e9;
     const statusCode = String(response.status);
     const labels = { method, route, status_code: statusCode };
 
@@ -71,11 +79,30 @@ export function createRequestHandler(
       metrics.httpErrorsTotal.inc(labels);
     }
 
+    response.headers.set("traceparent", formatTraceparent(spanCtx));
+
+    if (pathname !== "/metrics") {
+      exportOtlpSpan({
+        ctx: spanCtx,
+        name: `${method} ${route}`,
+        method,
+        path: pathname,
+        statusCode: response.status,
+        startTimeUnixNano: startWallNs.toString(),
+        endTimeUnixNano: (startWallNs + durationNs).toString(),
+        serviceName: "devops-assessment-service",
+        serviceVersion: config.version,
+        environment: config.environment,
+      });
+    }
+
     const logMeta = {
       method,
       path: pathname,
       status: response.status,
       duration_ms: Number((durationSeconds * 1000).toFixed(3)),
+      trace_id: spanCtx.traceId,
+      span_id: spanCtx.spanId,
     };
 
     if (response.status >= 500) {
