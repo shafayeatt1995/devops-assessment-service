@@ -1,0 +1,21 @@
+replicaCount: 2
+
+config:
+  logLevel: "debug"
+  appEnv: "staging"
+
+ingress:
+  host: staging.devops-app.local
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 128Mi
+
+autoscaling:
+  minReplicas: 2
+  maxReplicas: 4
+  targetCPUUtilizationPercentage: 75

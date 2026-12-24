@@ -247,6 +247,22 @@ REVISION  CHANGE-CAUSE
 3         <none>
 ```
 
+### Bonus: Helm Chart (`charts/devops-app/`)
+
+Deploy with environment-specific overrides for `staging` and `production`:
+
+```bash
+# Staging
+helm upgrade --install devops-staging charts/devops-app \
+  --namespace devops-staging --create-namespace \
+  -f charts/devops-app/values-staging.yaml
+
+# Production
+helm upgrade --install devops-prod charts/devops-app \
+  --namespace devops-prod --create-namespace \
+  -f charts/devops-app/values-prod.yaml
+```
+
 ### Bonus: Monitoring Stack on Kubernetes (`kube-prometheus-stack`)
 
 ```bash

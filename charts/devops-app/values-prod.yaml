@@ -1,0 +1,21 @@
+replicaCount: 3
+
+config:
+  logLevel: "info"
+  appEnv: "production"
+
+ingress:
+  host: devops-app.example.com
+
+resources:
+  requests:
+    cpu: 200m
+    memory: 128Mi
+  limits:
+    cpu: 1000m
+    memory: 512Mi
+
+autoscaling:
+  minReplicas: 3
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 65
