@@ -360,7 +360,12 @@ kubectl apply -f k8s/monitoring/prometheusrule.yaml
 - **No hardcoded secrets:** All credentials come from environment variables, GitHub Secrets, or runtime Kubernetes Secrets.
 - **Container hardening:** Non-root user (`UID 10001`), `readOnlyRootFilesystem: true`, `allowPrivilegeEscalation: false`, `capabilities.drop: ["ALL"]`, and `no-new-privileges:true`.
 - **Network isolation:** EC2 Security Group exposes only port `8080` (SSH port 22 is closed; management uses AWS SSM). Locally, only Grafana (`3000`) is exposed from the observability stack.
-- **Supply chain:** Base images and monitoring images are pinned to explicit versions; Trivy blocks `CRITICAL` CVEs on every PR.
+- **Supply chain:** Base images and monitoring images are pinned to explicit versions; Trivy blocks `CRITICAL` CVEs on every PR. On `main`, the CD pipeline generates an **SPDX SBOM** (`anchore/sbom-action` + BuildKit `sbom: true` / `provenance: true`) and signs the pushed image digest **keylessly via Cosign + GitHub OIDC**. Verify any image with:
+  ```bash
+  cosign verify ghcr.io/shafayeatt1995/devops-assessment-service:v1.0.0 \
+    --certificate-identity-regexp="https://github.com/shafayeatt1995/devops-assessment-service/.*" \
+    --certificate-oidc-issuer="https://token.actions.githubusercontent.com"
+  ```
 
 ---
 
