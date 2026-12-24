@@ -291,6 +291,11 @@ kubectl apply -f k8s/monitoring/prometheusrule.yaml
 - **Node Exporter:** Mounts `/proc`, `/sys`, and `/` **read-only** (`:ro`) with `pid: host` so it can read host CPU, memory, disk, and network counters without write access.
 - **cAdvisor:** Requires `privileged: true` and read-only mounts (`/`, `/var/run`, `/sys`, `/var/lib/docker`) to read Linux cgroup memory/CPU accounting for every container on the host. Neither service is exposed outside the internal `observability` Docker network.
 
+### Bonus: Distributed Tracing (OpenTelemetry + Grafana Tempo)
+
+- `src/tracing.ts` propagates W3C `traceparent` headers, injects `trace_id` and `span_id` into every structured JSON log line, and asynchronously exports OTLP/HTTP JSON spans to **Grafana Tempo** (`http://tempo:4318/v1/traces`) when `OTEL_EXPORTER_OTLP_ENDPOINT` is set.
+- `grafana/tempo:2.7.2` runs on the internal `observability` Docker network (`monitoring/tempo/tempo.yml`, 24h block retention) and is provisioned as a Grafana datasource (`Tempo`) linked to Loki via `derivedFields` (`trace_id` click-through from logs directly to traces).
+
 ### RCA Walkthrough: Investigating an Error Spike
 
 > *"An error spike appears on the Application dashboard. How do you find the cause using these tools?"*

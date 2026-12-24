@@ -1,5 +1,18 @@
 services:
   app:
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tempo:4318/v1/traces
+    networks:
+      - observability
+
+  tempo:
+    image: grafana/tempo:2.7.2
+    container_name: tempo
+    restart: unless-stopped
+    command: ["-config.file=/etc/tempo/tempo.yml"]
+    volumes:
+      - ./monitoring/tempo/tempo.yml:/etc/tempo/tempo.yml:ro
+      - tempo_data:/var/tempo
     networks:
       - observability
 
@@ -93,6 +106,7 @@ services:
     depends_on:
       - prometheus
       - loki
+      - tempo
     networks:
       - observability
 
@@ -103,4 +117,5 @@ networks:
 volumes:
   prometheus_data:
   loki_data:
+  tempo_data:
   grafana_data:
