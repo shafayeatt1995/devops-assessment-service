@@ -1,0 +1,98 @@
+---
+- name: Basic Linux Server Hardening & Deploy system_health.sh
+  hosts: app_servers
+  become: true
+
+  vars:
+    app_port: 8080
+    health_log_dir: /var/log/system_health
+
+  tasks:
+    - name: Harden SSH daemon configuration
+      ansible.builtin.lineinfile:
+        path: /etc/ssh/sshd_config
+        regexp: "{{ item.regexp }}"
+        line: "{{ item.line }}"
+        validate: "sshd -t -f %s"
+      loop:
+        - { regexp: "^#?PermitRootLogin", line: "PermitRootLogin no" }
+        - { regexp: "^#?PasswordAuthentication", line: "PasswordAuthentication no" }
+        - { regexp: "^#?PubkeyAuthentication", line: "PubkeyAuthentication yes" }
+        - { regexp: "^#?X11Forwarding", line: "X11Forwarding no" }
+      notify: Reload sshd
+
+    - name: Enable unattended security updates (Debian/Ubuntu)
+      ansible.builtin.apt:
+        name:
+          - unattended-upgrades
+          - ufw
+        state: present
+        update_cache: true
+      when: ansible_os_family == "Debian"
+
+    - name: Configure UFW firewall (Debian/Ubuntu)
+      community.general.ufw:
+        rule: allow
+        port: "{{ item }}"
+        proto: tcp
+      loop:
+        - "22"
+        - "{{ app_port | string }}"
+      when: ansible_os_family == "Debian"
+
+    - name: Enable UFW default deny incoming (Debian/Ubuntu)
+      community.general.ufw:
+        state: enabled
+        policy: deny
+      when: ansible_os_family == "Debian"
+
+    - name: Enable dnf-automatic security updates (Amazon Linux / RHEL)
+      ansible.builtin.dnf:
+        name: dnf-automatic
+        state: present
+      when: ansible_os_family == "RedHat"
+
+    - name: Create log directory for system_health.sh
+      ansible.builtin.file:
+        path: "{{ health_log_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0750"
+
+    - name: Deploy system_health.sh to /usr/local/bin
+      ansible.builtin.copy:
+        src: ../system_health.sh
+        dest: /usr/local/bin/system_health.sh
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Install systemd service and 5-minute timer for system_health.sh
+      ansible.builtin.copy:
+        src: "../scripts/systemd/{{ item }}"
+        dest: "/etc/systemd/system/{{ item }}"
+        owner: root
+        group: root
+        mode: "0644"
+      loop:
+        - system-health.service
+        - system-health.timer
+      notify: Reload systemd
+
+    - name: Enable and start system-health.timer
+      ansible.builtin.systemd:
+        name: system-health.timer
+        enabled: true
+        state: started
+        daemon_reload: true
+
+  handlers:
+    - name: Reload sshd
+      ansible.builtin.service:
+        name: sshd
+        state: reloaded
+
+    - name: Reload systemd
+      ansible.builtin.systemd:
+        daemon_reload: true
